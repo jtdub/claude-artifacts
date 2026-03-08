@@ -1,0 +1,301 @@
+{
+  "_comment": "Claude Code general best practices settings. Enforces code quality, testing, documentation, and git workflow standards.",
+
+  "rules": [
+    {
+      "id": "code-style-enforcement",
+      "description": "Enforce consistent code style using automated formatters and linters.",
+      "formatters": {
+        "python": {
+          "formatter": "ruff format",
+          "linter": "ruff check",
+          "type_checker": "mypy --strict",
+          "config_file": "pyproject.toml",
+          "settings": {
+            "line_length": 100,
+            "target_version": "py311",
+            "select": ["E", "F", "W", "I", "N", "UP", "B", "A", "SIM", "TCH"],
+            "ignore": ["E501"]
+          }
+        },
+        "javascript": {
+          "formatter": "prettier",
+          "linter": "eslint",
+          "config_files": [".prettierrc", ".eslintrc.json"],
+          "settings": {
+            "semi": true,
+            "single_quote": false,
+            "trailing_comma": "all",
+            "print_width": 100
+          }
+        },
+        "typescript": {
+          "formatter": "prettier",
+          "linter": "eslint",
+          "type_checker": "tsc --noEmit",
+          "strict_mode": true
+        },
+        "go": {
+          "formatter": "gofmt",
+          "linter": "golangci-lint run",
+          "additional": ["go vet ./...", "staticcheck ./..."]
+        },
+        "rust": {
+          "formatter": "rustfmt",
+          "linter": "cargo clippy -- -D warnings"
+        }
+      },
+      "guidelines": [
+        "Run formatters automatically on save or as a pre-commit hook",
+        "Never argue about style in code reviews -- let the formatter decide",
+        "Configure your editor to format on save",
+        "Use EditorConfig (.editorconfig) for cross-editor consistency"
+      ],
+      "editorconfig": {
+        "root": true,
+        "defaults": {
+          "indent_style": "space",
+          "indent_size": 4,
+          "end_of_line": "lf",
+          "charset": "utf-8",
+          "trim_trailing_whitespace": true,
+          "insert_final_newline": true
+        },
+        "overrides": {
+          "*.{js,ts,jsx,tsx,json,yaml,yml}": {
+            "indent_size": 2
+          },
+          "*.go": {
+            "indent_style": "tab"
+          },
+          "Makefile": {
+            "indent_style": "tab"
+          }
+        }
+      }
+    },
+    {
+      "id": "testing-requirements",
+      "description": "Define minimum testing standards for all code changes.",
+      "requirements": {
+        "new_features": [
+          "Unit tests for all business logic",
+          "Integration tests for API endpoints",
+          "Edge case tests (empty input, boundary values, error conditions)",
+          "Test must be included in the same PR as the feature"
+        ],
+        "bug_fixes": [
+          "Write a failing test that reproduces the bug BEFORE fixing it",
+          "Fix the bug",
+          "Verify the test passes"
+        ],
+        "refactors": [
+          "Existing tests must continue to pass",
+          "No decrease in code coverage",
+          "Add tests for any uncovered code paths discovered during refactoring"
+        ]
+      },
+      "coverage": {
+        "minimum_overall": 75,
+        "minimum_new_code": 80,
+        "enforce_in_ci": true,
+        "exclude_from_coverage": [
+          "*/migrations/*",
+          "*/tests/*",
+          "*/generated/*",
+          "*/config/*"
+        ]
+      },
+      "test_organization": {
+        "directory_structure": "tests/ mirrors src/ structure",
+        "naming_pattern": "test_<module>_<scenario>_<expected_result>",
+        "separate_unit_and_integration": true,
+        "markers": {
+          "slow": "Tests that take more than 5 seconds",
+          "integration": "Tests that require external services",
+          "e2e": "End-to-end tests"
+        }
+      }
+    },
+    {
+      "id": "documentation-standards",
+      "description": "Define when and how to document code.",
+      "when_to_document": [
+        "Public APIs (all public functions, classes, and methods)",
+        "Complex algorithms (explain the why, not the what)",
+        "Non-obvious design decisions (add a comment explaining the trade-off)",
+        "Configuration options (document every config key)",
+        "Error codes and their meanings",
+        "Architecture decisions (use ADRs -- Architecture Decision Records)"
+      ],
+      "when_not_to_document": [
+        "Self-explanatory code (clear variable/function names are better than comments)",
+        "Implementation details that change frequently",
+        "Obvious operations (do not add '# increment counter' above counter += 1)"
+      ],
+      "docstring_format": {
+        "python": {
+          "style": "Google style docstrings",
+          "example": "def func(arg: str) -> int:\n    \"\"\"One-line summary.\n\n    Longer description if needed.\n\n    Args:\n        arg: Description of arg.\n\n    Returns:\n        Description of return value.\n\n    Raises:\n        ValueError: When arg is invalid.\n    \"\"\""
+        },
+        "go": {
+          "style": "Standard Go doc comments",
+          "example": "// FuncName does something.\n// It handles the specific case of X.\nfunc FuncName(arg string) int {"
+        },
+        "javascript": {
+          "style": "JSDoc",
+          "example": "/**\n * One-line summary.\n * @param {string} arg - Description\n * @returns {number} Description\n * @throws {Error} When something fails\n */"
+        }
+      },
+      "adr_template": {
+        "title": "Short description of the decision",
+        "sections": [
+          "Status: Proposed | Accepted | Deprecated | Superseded",
+          "Context: What is the issue or situation?",
+          "Decision: What was decided?",
+          "Consequences: What are the trade-offs?"
+        ],
+        "location": "docs/adr/"
+      }
+    },
+    {
+      "id": "git-workflow",
+      "description": "Define git workflow rules for consistent collaboration.",
+      "branching": {
+        "strategy": "GitHub Flow (feature branches off main)",
+        "branch_naming": {
+          "pattern": "<type>/<ticket>-<short-description>",
+          "types": ["feature", "fix", "refactor", "docs", "test", "chore"],
+          "examples": [
+            "feature/PROJ-123-add-user-search",
+            "fix/PROJ-456-null-pointer-in-billing",
+            "refactor/PROJ-789-extract-auth-module"
+          ]
+        },
+        "main_branch_protection": {
+          "require_pull_request": true,
+          "require_approvals": 1,
+          "require_ci_pass": true,
+          "require_up_to_date": true,
+          "no_force_push": true
+        }
+      },
+      "commit_messages": {
+        "format": "Conventional Commits",
+        "pattern": "<type>(<scope>): <description>",
+        "types": {
+          "feat": "New feature",
+          "fix": "Bug fix",
+          "docs": "Documentation only",
+          "style": "Formatting, no code change",
+          "refactor": "Code change that neither fixes a bug nor adds a feature",
+          "perf": "Performance improvement",
+          "test": "Adding or updating tests",
+          "chore": "Build process, dependencies, CI changes"
+        },
+        "rules": [
+          "Use imperative mood: 'add feature' not 'added feature'",
+          "First line under 72 characters",
+          "Add body for non-trivial changes explaining why, not what",
+          "Reference ticket numbers: 'fix(billing): handle null address (PROJ-456)'"
+        ],
+        "examples": [
+          "feat(auth): add TOTP-based two-factor authentication",
+          "fix(api): return 404 instead of 500 when user not found",
+          "refactor(billing): extract tax calculation into separate module",
+          "test(orders): add edge cases for discount calculation",
+          "docs(api): add OpenAPI spec for user endpoints"
+        ]
+      },
+      "pull_requests": {
+        "requirements": [
+          "Title follows commit message format",
+          "Description explains what and why (not how)",
+          "Link to the ticket or issue",
+          "Screenshots for UI changes",
+          "List of manual testing steps if applicable",
+          "Small and focused -- one concern per PR (under 400 lines ideal)"
+        ],
+        "review_checklist": [
+          "Does the code do what the PR description says?",
+          "Are there tests for the new behavior?",
+          "Are error cases handled?",
+          "Is the code clear without excessive comments?",
+          "Are there any security concerns?",
+          "Will this work at scale?"
+        ]
+      },
+      "merge_strategy": {
+        "default": "squash-and-merge",
+        "when_to_use_merge_commit": "Large features with meaningful intermediate commits",
+        "when_to_use_rebase": "Simple single-commit changes",
+        "delete_branch_after_merge": true
+      }
+    },
+    {
+      "id": "code-review-standards",
+      "description": "Guidelines for effective code reviews.",
+      "for_authors": [
+        "Self-review your PR before requesting review",
+        "Keep PRs small (under 400 lines changed, excluding tests)",
+        "Respond to all comments, even if just to acknowledge",
+        "Do not take feedback personally -- reviews are about the code"
+      ],
+      "for_reviewers": [
+        "Review within 24 hours of request",
+        "Distinguish between blocking issues and suggestions (prefix with 'nit:' for minor points)",
+        "Explain why, not just what to change",
+        "Approve when the code is good enough, not perfect",
+        "Use 'question:' prefix for things you want to understand but are not necessarily wrong"
+      ],
+      "auto_review_tools": [
+        "Linters and formatters (must pass before review)",
+        "Type checkers (mypy, tsc)",
+        "Security scanners (bandit, eslint-plugin-security)",
+        "Dependency audit (npm audit, pip-audit)"
+      ]
+    },
+    {
+      "id": "error-handling-standards",
+      "description": "Consistent error handling across the codebase.",
+      "principles": [
+        "Never swallow exceptions silently (no empty except/catch blocks)",
+        "Use specific exception types, not generic Exception/Error",
+        "Add context when re-raising (what operation failed, with what input)",
+        "Log errors at the boundary (API handler, CLI entry point), not deep in the stack",
+        "Return structured error responses from APIs with error codes, not just messages"
+      ],
+      "anti_patterns": [
+        {
+          "name": "Silent swallow",
+          "bad": "try:\n    do_something()\nexcept Exception:\n    pass",
+          "good": "try:\n    do_something()\nexcept SpecificError as e:\n    logger.warning('do_something failed: %s', e)\n    return fallback_value"
+        },
+        {
+          "name": "Log and re-raise at every level",
+          "bad": "Logging the same error at every layer of the call stack",
+          "good": "Wrap with context and let it bubble up. Log once at the boundary."
+        }
+      ]
+    },
+    {
+      "id": "dependency-management",
+      "description": "Rules for adding and managing dependencies.",
+      "before_adding": [
+        "Can this be done with the standard library in under 50 lines?",
+        "How many maintainers does the package have?",
+        "When was the last release?",
+        "How many weekly downloads?",
+        "Are there known vulnerabilities?",
+        "What is the license? (MIT, Apache 2.0, BSD are safe. GPL may have implications.)"
+      ],
+      "rules": [
+        "Always pin exact versions in lock files",
+        "Run dependency audits in CI",
+        "Update dependencies regularly (weekly via Renovate or Dependabot)",
+        "Separate production and development dependencies",
+        "Document why non-obvious dependencies were added"
+      ]
+    }
+  ]
+}

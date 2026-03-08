@@ -1,0 +1,160 @@
+{
+  "_comment": "Claude Code efficiency-focused settings. These enforce fast, resource-efficient development workflows.",
+
+  "rules": [
+    {
+      "id": "parallel-tool-usage",
+      "description": "When multiple independent operations are needed, execute them in parallel rather than sequentially.",
+      "guidelines": [
+        "Read multiple files simultaneously when they are independent",
+        "Run independent tests and linters in parallel",
+        "Make multiple API calls concurrently when results do not depend on each other",
+        "Use Promise.all / asyncio.gather / goroutines for concurrent I/O"
+      ],
+      "examples": {
+        "bad": "Read file A, then read file B, then read file C sequentially",
+        "good": "Read files A, B, and C in parallel since none depends on the others"
+      }
+    },
+    {
+      "id": "minimal-context-loading",
+      "description": "Load only the information needed for the current task. Avoid reading entire codebases when a targeted search suffices.",
+      "guidelines": [
+        "Use grep/ripgrep to find relevant files before reading them",
+        "Read specific line ranges for large files instead of the entire file",
+        "Search for specific symbols rather than browsing directory trees",
+        "Use git log for specific files rather than reading full history",
+        "Prefer targeted file reads over recursive directory listings"
+      ],
+      "limits": {
+        "max_files_read_before_acting": 10,
+        "prefer_search_over_browse": true
+      }
+    },
+    {
+      "id": "incremental-builds",
+      "description": "Use incremental build strategies to avoid rebuilding everything on every change.",
+      "guidelines": [
+        "Use build systems that support incremental compilation (make, cargo, gradle)",
+        "Cache build artifacts in CI (node_modules, pip cache, go module cache)",
+        "Use Docker layer caching: order Dockerfile commands from least to most frequently changed",
+        "Only run tests affected by the current change when possible"
+      ],
+      "docker_layer_order": [
+        "1. Base image and system dependencies (rarely change)",
+        "2. Language runtime and build tools (change occasionally)",
+        "3. Dependency lock files and install (change when deps update)",
+        "4. Application source code (changes frequently)",
+        "5. Build step"
+      ],
+      "ci_caching": {
+        "node": {
+          "cache_key": "node-modules-{{ hashFiles('package-lock.json') }}",
+          "cache_path": "node_modules"
+        },
+        "python": {
+          "cache_key": "pip-{{ hashFiles('requirements*.txt') }}",
+          "cache_path": "~/.cache/pip"
+        },
+        "go": {
+          "cache_key": "go-mod-{{ hashFiles('go.sum') }}",
+          "cache_path": "~/go/pkg/mod"
+        },
+        "rust": {
+          "cache_key": "cargo-{{ hashFiles('Cargo.lock') }}",
+          "cache_path": ["~/.cargo/registry", "~/.cargo/git", "target"]
+        }
+      }
+    },
+    {
+      "id": "caching-strategies",
+      "description": "Use caching at every appropriate layer to reduce latency and redundant computation.",
+      "layers": [
+        {
+          "layer": "HTTP caching",
+          "guidance": "Set Cache-Control headers on static assets and GET endpoints with stable data. Use ETags for conditional requests.",
+          "examples": {
+            "static_assets": "Cache-Control: public, max-age=31536000, immutable",
+            "api_responses": "Cache-Control: private, max-age=60",
+            "no_cache": "Cache-Control: no-store"
+          }
+        },
+        {
+          "layer": "Application caching",
+          "guidance": "Use Redis or Memcached for frequently accessed data. Set TTLs on all cache entries. Use cache-aside pattern by default.",
+          "ttl_guidelines": {
+            "user_sessions": "match session expiry",
+            "api_responses": "1-5 minutes for dynamic data",
+            "computed_aggregations": "5-15 minutes",
+            "static_configuration": "1 hour or longer",
+            "feature_flags": "30-60 seconds"
+          }
+        },
+        {
+          "layer": "Database query caching",
+          "guidance": "Use database-level caching (pg_stat_statements, query plan caching). Add application-level caching for expensive queries. Use materialized views for complex aggregations.",
+          "avoid": "Do not cache queries that must return real-time data"
+        },
+        {
+          "layer": "CDN caching",
+          "guidance": "Serve static assets through a CDN. Use content-based hashing in filenames for cache busting (app.a1b2c3.js, not app.js?v=123).",
+          "providers": ["CloudFront", "Cloudflare", "Fastly"]
+        }
+      ]
+    },
+    {
+      "id": "efficient-database-access",
+      "description": "Minimize database round-trips and query cost.",
+      "guidelines": [
+        "Batch reads: fetch multiple records in one query (WHERE id IN (...)) instead of N individual queries",
+        "Use eager loading to avoid N+1 queries (joinedload, prefetch_related, DataLoader)",
+        "Select only needed columns (SELECT a, b instead of SELECT *)",
+        "Use database indexes for columns used in WHERE, JOIN, and ORDER BY clauses",
+        "Use connection pooling (pgbouncer, SQLAlchemy pool, HikariCP)",
+        "Use EXPLAIN ANALYZE to verify query plans during development"
+      ],
+      "connection_pool_defaults": {
+        "min_connections": 2,
+        "max_connections": 10,
+        "idle_timeout_seconds": 300
+      }
+    },
+    {
+      "id": "efficient-file-operations",
+      "description": "Minimize filesystem I/O and use streaming for large files.",
+      "guidelines": [
+        "Stream large files instead of loading them entirely into memory",
+        "Use buffered I/O for sequential reads and writes",
+        "Avoid reading the same file multiple times in a single operation",
+        "Use memory-mapped files for random access to large files",
+        "Compress data at rest and in transit when size matters"
+      ]
+    },
+    {
+      "id": "lazy-evaluation",
+      "description": "Defer computation until the result is actually needed.",
+      "guidelines": [
+        "Use generators and iterators instead of materializing full lists when only iterating once",
+        "Use pagination for database queries instead of fetching all rows",
+        "Defer expensive initialization (database connections, API clients) until first use",
+        "Use lazy imports for modules that are not always needed"
+      ],
+      "examples": {
+        "python_generator": "Use (x for x in items) instead of [x for x in items] when consumed once",
+        "go_lazy_init": "Use sync.Once for one-time expensive initialization",
+        "js_dynamic_import": "Use import('./module') for code-split lazy loading"
+      }
+    },
+    {
+      "id": "minimize-network-calls",
+      "description": "Reduce the number and size of network round-trips.",
+      "guidelines": [
+        "Batch API calls when possible (GraphQL, bulk endpoints)",
+        "Use compression (gzip, brotli) for responses over 1 KB",
+        "Use persistent connections (HTTP/2, connection pooling, WebSockets for bidirectional)",
+        "Co-locate services that communicate frequently",
+        "Use protocol buffers or MessagePack instead of JSON for high-throughput internal APIs"
+      ]
+    }
+  ]
+}

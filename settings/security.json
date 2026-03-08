@@ -1,0 +1,158 @@
+{
+  "_comment": "Claude Code security-focused settings. These enforce secure coding practices during AI-assisted development.",
+
+  "rules": [
+    {
+      "_comment": "Prevent hardcoded secrets in source code",
+      "id": "no-hardcoded-secrets",
+      "description": "Never write secrets, API keys, passwords, or tokens directly in source code. Always use environment variables or a secrets manager.",
+      "patterns_to_flag": [
+        "password\\s*=\\s*[\"'][^\"']+[\"']",
+        "api_key\\s*=\\s*[\"'][^\"']+[\"']",
+        "secret\\s*=\\s*[\"'][^\"']+[\"']",
+        "token\\s*=\\s*[\"'][^\"']+[\"']",
+        "AWS_SECRET_ACCESS_KEY\\s*=\\s*[\"'][^\"']+[\"']",
+        "PRIVATE.KEY"
+      ],
+      "action": "block",
+      "fix": "Use os.environ['SECRET_NAME'] or a secrets manager (AWS Secrets Manager, HashiCorp Vault, etc.)"
+    },
+    {
+      "_comment": "Block commits containing potential secrets",
+      "id": "pre-commit-secret-scan",
+      "description": "Run secret detection before every commit. Recommend detect-secrets or trufflehog as a pre-commit hook.",
+      "tools": ["detect-secrets", "trufflehog", "gitleaks"],
+      "enforcement": "pre-commit"
+    },
+    {
+      "_comment": "Require parameterized queries for all database access",
+      "id": "parameterized-queries",
+      "description": "Never use string concatenation or f-strings to build SQL queries. Always use parameterized queries or an ORM.",
+      "patterns_to_flag": [
+        "f\"SELECT.*{",
+        "f\"INSERT.*{",
+        "f\"UPDATE.*{",
+        "f\"DELETE.*{",
+        "\\.execute\\(f\"",
+        "\\.execute\\(\".*%s\" %",
+        "\\.execute\\(\".*\" \\+",
+        "format\\(\"SELECT"
+      ],
+      "action": "block",
+      "fix": "Use cursor.execute('SELECT * FROM users WHERE id = %s', (user_id,)) or equivalent parameterized syntax"
+    },
+    {
+      "_comment": "Enforce input validation on all external data",
+      "id": "input-validation",
+      "description": "All data from external sources (HTTP requests, file uploads, CLI arguments, environment variables) must be validated before use.",
+      "guidelines": [
+        "Use Pydantic, marshmallow, or dataclasses with validators for structured input",
+        "Validate type, length, format, and range",
+        "Use allowlists, not denylists",
+        "Validate on the server, not just the client",
+        "Sanitize file names and paths to prevent traversal attacks"
+      ]
+    },
+    {
+      "_comment": "Run security linters in CI",
+      "id": "security-linters",
+      "description": "Run language-appropriate security linters as part of the CI pipeline.",
+      "tools_by_language": {
+        "python": ["bandit", "safety", "pip-audit"],
+        "javascript": ["npm audit", "eslint-plugin-security"],
+        "typescript": ["npm audit", "eslint-plugin-security"],
+        "go": ["gosec", "govulncheck"],
+        "rust": ["cargo audit", "cargo clippy"],
+        "java": ["spotbugs", "dependency-check"],
+        "ruby": ["brakeman", "bundle-audit"]
+      },
+      "enforcement": "ci-required"
+    },
+    {
+      "_comment": "Require security headers on all HTTP responses",
+      "id": "security-headers",
+      "description": "Web applications must set security headers on all responses.",
+      "required_headers": {
+        "Content-Security-Policy": "default-src 'self'",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY",
+        "Strict-Transport-Security": "max-age=63072000; includeSubDomains",
+        "Referrer-Policy": "strict-origin-when-cross-origin",
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=()"
+      }
+    },
+    {
+      "_comment": "Prevent unsafe function usage",
+      "id": "unsafe-functions",
+      "description": "Block known-dangerous functions that commonly lead to vulnerabilities.",
+      "blocked_functions": {
+        "python": ["eval(", "exec(", "pickle.loads(", "yaml.load(", "__import__("],
+        "javascript": ["eval(", "innerHTML", "document.write(", "new Function("],
+        "go": ["unsafe.Pointer"],
+        "shell": ["curl | sh", "curl | bash"]
+      },
+      "exceptions": "Mark with a security review comment: // SECURITY-REVIEWED: <reason>"
+    },
+    {
+      "_comment": "Secure logging practices",
+      "id": "secure-logging",
+      "description": "Never log sensitive data.",
+      "never_log": [
+        "passwords",
+        "API keys and tokens",
+        "credit card numbers",
+        "social security numbers",
+        "full session IDs",
+        "private keys",
+        "raw request bodies that may contain PII"
+      ],
+      "guidelines": [
+        "Use structured logging (JSON format)",
+        "Include request IDs for tracing",
+        "Log at appropriate levels (ERROR for failures, INFO for business events, DEBUG for development)"
+      ]
+    },
+    {
+      "_comment": "Dependency management",
+      "id": "dependency-security",
+      "description": "Keep dependencies secure and up to date.",
+      "requirements": [
+        "Always commit lock files (package-lock.json, poetry.lock, go.sum, Cargo.lock)",
+        "Use npm ci / pip install -r (not install without lock)",
+        "Run dependency audits in CI (npm audit, pip-audit, govulncheck, cargo audit)",
+        "Enable Dependabot or Renovate for automated update PRs",
+        "Review new dependencies before adding them",
+        "Pin GitHub Actions to full commit SHAs"
+      ]
+    },
+    {
+      "_comment": "Authentication and session management",
+      "id": "auth-best-practices",
+      "description": "Follow secure authentication practices.",
+      "requirements": [
+        "Hash passwords with Argon2id or bcrypt, never MD5 or SHA alone",
+        "Use short-lived JWTs (15 min) with refresh tokens",
+        "Always specify algorithm in JWT verification (never accept 'none')",
+        "Regenerate session IDs after login",
+        "Implement rate limiting on authentication endpoints",
+        "Use constant-time comparison for token validation"
+      ]
+    },
+    {
+      "_comment": "Gitignore requirements",
+      "id": "gitignore-secrets",
+      "description": "Ensure .gitignore blocks secret and credential files.",
+      "required_patterns": [
+        ".env",
+        ".env.*",
+        "*.pem",
+        "*.key",
+        "*.p12",
+        "credentials.json",
+        "service-account.json",
+        "*secret*",
+        ".aws/credentials"
+      ]
+    }
+  ]
+}
