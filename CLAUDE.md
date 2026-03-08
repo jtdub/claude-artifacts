@@ -32,6 +32,7 @@ claude-artifacts/
 │   ├── swiftui-ios.md
 │   ├── cpp.md
 │   └── c.md
+├── update-plugins.sh            # Plugin update script
 ├── skills/                      # Reusable Claude Code skill definitions
 │   ├── security-audit.md
 │   ├── pr-workflow.md
@@ -39,7 +40,8 @@ claude-artifacts/
 │   ├── dependency-check.md
 │   ├── test-coverage.md
 │   ├── project-setup.md
-│   └── update-artifacts.md
+│   ├── update-artifacts.md
+│   └── update-plugins.md
 ├── hooks/                       # Hook configurations
 │   ├── pre-commit/
 │   │   ├── lint-format.md
@@ -121,6 +123,16 @@ cd /path/to/claude-artifacts
 git pull origin main
 # Re-run bootstrap (skips existing files)
 ./bootstrap.sh --all /path/to/your/project
+```
+
+### Plugin Management
+
+Update all installed Claude Code plugins:
+
+```bash
+./update-plugins.sh              # Update all plugins
+./update-plugins.sh --list       # List installed plugins
+./update-plugins.sh --dry-run    # Preview without changes
 ```
 
 ## Principles

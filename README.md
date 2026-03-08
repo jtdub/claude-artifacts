@@ -51,6 +51,7 @@ Reusable Claude Code skill definitions:
 | [Test Coverage](skills/test-coverage.md) | Coverage analysis with prioritized test suggestions |
 | [Project Setup](skills/project-setup.md) | Auto-detect language and bootstrap conventions |
 | [Update Artifacts](skills/update-artifacts.md) | Check for and pull latest artifact updates |
+| [Update Plugins](skills/update-plugins.md) | Update installed Claude Code marketplace plugins |
 
 ### Hooks
 
@@ -87,6 +88,37 @@ Copy-paste-ready configurations:
 - [**Linting Configs**](snippets/linting/configs.md) — ruff, ESLint, Biome, golangci-lint, clippy, EditorConfig
 - [**clang-format**](snippets/linting/clang-format) / [**clang-tidy**](snippets/linting/clang-tidy) — Ready-to-use C/C++ configs
 - [**swiftlint.yml**](snippets/linting/swiftlint.yml) — Baseline SwiftLint config for iOS/Swift projects
+
+### Recommended Plugins
+
+Claude Code marketplace plugins that complement these artifacts:
+
+| Category | Plugin | Description |
+|----------|--------|-------------|
+| **Must-Have** | commit-commands | Git commit, push, and PR workflows |
+| **Must-Have** | code-review | Code review for pull requests |
+| **Must-Have** | claude-md-management | CLAUDE.md file management and improvement |
+| **Must-Have** | claude-code-setup | Analyze codebases, recommend Claude Code automations |
+| **Must-Have** | skill-creator | Create, modify, and test skills |
+| **Recommended** | code-simplifier | Simplify and refine code for clarity |
+| **Recommended** | huggingface-skills | Hugging Face Hub operations, model training, datasets |
+| **Design** | frontend-design | Production-grade frontend interfaces |
+| **Workflow** | ralph-loop | Run recurring prompts on intervals |
+| **Language** | swift-lsp | Swift language server integration |
+| **Language** | clangd-lsp | C/C++ language server integration |
+
+Install all recommended plugins:
+```bash
+for plugin in commit-commands code-review claude-md-management claude-code-setup \
+  skill-creator code-simplifier huggingface-skills frontend-design ralph-loop; do
+  claude plugin install "$plugin"
+done
+```
+
+Update all installed plugins:
+```bash
+./update-plugins.sh
+```
 
 ## Usage
 
