@@ -25,7 +25,7 @@ The bootstrap script creates a `CLAUDE.md`, `.editorconfig`, `.claude/settings.j
 
 ### CLAUDE.md Templates
 
-Drop-in project configuration templates for **7 languages**, covering code style, testing, error handling, security, and conventions:
+Drop-in project configuration templates for **8 languages/platforms**, covering code style, testing, error handling, security, and conventions:
 
 | Template | Key Tools |
 |----------|-----------|
@@ -34,6 +34,7 @@ Drop-in project configuration templates for **7 languages**, covering code style
 | [Go](claude-md-templates/go.md) | golangci-lint, go test, go vet |
 | [Rust](claude-md-templates/rust.md) | clippy, rustfmt, cargo-audit, thiserror |
 | [Swift](claude-md-templates/swift.md) | SwiftLint, swift-format, XCTest, Swift Testing |
+| [SwiftUI iOS](claude-md-templates/swiftui-ios.md) | SwiftUI, MVVM, SwiftData/GRDB, SwiftLint, XcodeGen |
 | [C++](claude-md-templates/cpp.md) | clang-format, clang-tidy, CMake, Google Test |
 | [C](claude-md-templates/c.md) | clang-format, cppcheck, Valgrind, Unity |
 
@@ -82,8 +83,10 @@ Copy-paste-ready configurations:
 
 - [**GitHub Actions**](snippets/ci-cd/github-actions.md) — CI workflows for Python, Node, Go, Rust + security + release
 - [**Docker**](snippets/ci-cd/docker.md) — Multi-stage Dockerfiles, security hardening, compose for dev
+- [**Xcode GitHub Actions**](snippets/ci-cd/xcode-github-actions.md) — iOS/macOS CI workflows (simulator discovery, XcodeGen, multi-platform)
 - [**Linting Configs**](snippets/linting/configs.md) — ruff, ESLint, Biome, golangci-lint, clippy, EditorConfig
 - [**clang-format**](snippets/linting/clang-format) / [**clang-tidy**](snippets/linting/clang-tidy) — Ready-to-use C/C++ configs
+- [**swiftlint.yml**](snippets/linting/swiftlint.yml) — Baseline SwiftLint config for iOS/Swift projects
 
 ## Usage
 

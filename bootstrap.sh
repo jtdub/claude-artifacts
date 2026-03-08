@@ -104,7 +104,10 @@ detect_language() {
     # Check for language-specific files (most specific first)
     if [ -f "$dir/Cargo.toml" ]; then
         detected="rust"
-    elif [ -f "$dir/Package.swift" ] || [ -f "$dir/project.pbxproj" ] || find "$dir" -maxdepth 2 -name "*.swift" -print -quit 2>/dev/null | grep -q .; then
+    elif find "$dir" -maxdepth 2 -name "*.xcodeproj" -print -quit 2>/dev/null | grep -q .; then
+        # Xcode project found — this is an iOS/macOS app
+        detected="swiftui-ios"
+    elif [ -f "$dir/Package.swift" ] || find "$dir" -maxdepth 2 -name "*.swift" -print -quit 2>/dev/null | grep -q .; then
         detected="swift"
     elif [ -f "$dir/go.mod" ]; then
         detected="go"
@@ -130,28 +133,30 @@ detect_language() {
 template_file_for() {
     local lang="$1"
     case "$lang" in
-        python|py)      echo "python.md" ;;
+        python|py)       echo "python.md" ;;
         typescript|ts|javascript|js) echo "typescript.md" ;;
-        go|golang)      echo "go.md" ;;
-        rust|rs)        echo "rust.md" ;;
-        swift)          echo "swift.md" ;;
-        cpp|c++|cxx)    echo "cpp.md" ;;
-        c)              echo "c.md" ;;
-        *)              echo "" ;;
+        go|golang)       echo "go.md" ;;
+        rust|rs)         echo "rust.md" ;;
+        swiftui-ios|ios) echo "swiftui-ios.md" ;;
+        swift)           echo "swift.md" ;;
+        cpp|c++|cxx)     echo "cpp.md" ;;
+        c)               echo "c.md" ;;
+        *)               echo "" ;;
     esac
 }
 
 normalize_lang() {
     local lang="$1"
     case "$lang" in
-        python|py)      echo "python" ;;
+        python|py)       echo "python" ;;
         typescript|ts|javascript|js) echo "typescript" ;;
-        go|golang)      echo "go" ;;
-        rust|rs)        echo "rust" ;;
-        swift)          echo "swift" ;;
-        cpp|c++|cxx)    echo "cpp" ;;
-        c)              echo "c" ;;
-        *)              echo "$lang" ;;
+        go|golang)       echo "go" ;;
+        rust|rs)         echo "rust" ;;
+        swiftui-ios|ios) echo "swiftui-ios" ;;
+        swift)           echo "swift" ;;
+        cpp|c++|cxx)     echo "cpp" ;;
+        c)               echo "c" ;;
+        *)               echo "$lang" ;;
     esac
 }
 
@@ -196,7 +201,7 @@ if [ -z "$LANG" ]; then
         error "Could not detect project language in $TARGET_DIR"
         echo ""
         echo "Specify a language with --lang:"
-        echo "  python, typescript, go, rust, swift, cpp, c"
+        echo "  python, typescript, go, rust, swift, swiftui-ios (or ios), cpp, c"
         echo ""
         exit 1
     fi
@@ -232,6 +237,12 @@ case "$LANG" in
             "$SCRIPT_DIR/snippets/linting/clang-tidy" \
             "$TARGET_DIR/.clang-tidy" \
             "clang-tidy config"
+        ;;
+    swiftui-ios|swift)
+        copy_file \
+            "$SCRIPT_DIR/snippets/linting/swiftlint.yml" \
+            "$TARGET_DIR/.swiftlint.yml" \
+            "SwiftLint config"
         ;;
 esac
 
@@ -293,6 +304,11 @@ if [ "$COPY_HOOKS" = true ] || [ "$COPY_ALL" = true ]; then
                 LINT_CMD="cargo fmt && cargo clippy -- -D warnings"
                 TEST_CMD="cargo test"
                 AUDIT_CMD="cargo audit 2>/dev/null || true"
+                ;;
+            swiftui-ios)
+                LINT_CMD="swiftlint lint --strict 2>/dev/null || true"
+                TEST_CMD=""
+                AUDIT_CMD=""
                 ;;
             swift)
                 LINT_CMD="swift-format format --in-place --recursive . 2>/dev/null && swiftlint 2>/dev/null || true"

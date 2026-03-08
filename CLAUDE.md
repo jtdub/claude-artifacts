@@ -29,6 +29,7 @@ claude-artifacts/
 │   ├── go.md
 │   ├── rust.md
 │   ├── swift.md
+│   ├── swiftui-ios.md
 │   ├── cpp.md
 │   └── c.md
 ├── skills/                      # Reusable Claude Code skill definitions
@@ -57,11 +58,13 @@ claude-artifacts/
 └── snippets/                    # Copy-paste-ready configurations
     ├── ci-cd/
     │   ├── github-actions.md
+    │   ├── xcode-github-actions.md
     │   └── docker.md
     └── linting/
         ├── configs.md
         ├── clang-format
-        └── clang-tidy
+        ├── clang-tidy
+        └── swiftlint.yml
 ```
 
 ## Usage
@@ -73,6 +76,7 @@ The `bootstrap.sh` script auto-detects your project language and sets up:
 - `.claude/settings.json` — Pre-commit hooks (lint, format, secret scan)
 - `.editorconfig` — Cross-editor formatting
 - `.clang-format` / `.clang-tidy` — For C/C++ projects
+- `.swiftlint.yml` — For Swift/iOS projects
 
 ```bash
 ./bootstrap.sh --help              # See all options
